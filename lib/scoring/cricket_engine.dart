@@ -10,6 +10,8 @@
 //   NEW_BATTER    {id, position: STRIKER|NON_STRIKER}
 //   NEW_BOWLER    {id}
 //   SWAP_STRIKE   {}
+//   BONUS         {runs, ball?: bool}     bonus runs for the batting team (tournament rule); ball: an extra ball added to this
+//                                          over. Team total only: never the batter's or the bowler's, and not a ball of the over
 //   RETIRE        {id, out: bool}          retired hurt (can come back) or retired out
 //   END_INNINGS   {reason}
 //   END_MATCH     {winner?: entryId, text}  ties in knockouts, abandoned matches
@@ -174,7 +176,7 @@ class Innings {
   final int bowling;
   final int? target;
   int runs = 0, wickets = 0, legalBalls = 0;
-  int wides = 0, noBalls = 0, byes = 0, legByes = 0;
+  int wides = 0, noBalls = 0, byes = 0, legByes = 0, bonus = 0;
   final batters = <int, BatterCard>{};
   final bowlers = <int, BowlerCard>{};
   final fallOfWickets = <Map<String, dynamic>>[];
@@ -190,7 +192,7 @@ class Innings {
 
   Innings(this.no, this.batting, this.bowling, this.target);
 
-  int get extras => wides + noBalls + byes + legByes;
+  int get extras => wides + noBalls + byes + legByes + bonus;
   String get overs => '${legalBalls ~/ 6}.${legalBalls % 6}';
   bool get needsBowler => !complete && bowler == null;
   int get battersIn => [striker, nonStriker].whereType<int>().length;
@@ -351,7 +353,7 @@ class CricketState implements EngineState {
           'target': i.target,
           'complete': i.complete,
           'end_reason': i.endReason,
-          'extras': {'total': i.extras, 'wides': i.wides, 'no_balls': i.noBalls, 'byes': i.byes, 'leg_byes': i.legByes},
+          'extras': {'total': i.extras, 'wides': i.wides, 'no_balls': i.noBalls, 'byes': i.byes, 'leg_byes': i.legByes, 'bonus': i.bonus},
           'run_rate': i.legalBalls == 0 ? 0 : double.parse((i.runs * 6 / i.legalBalls).toStringAsFixed(2)),
           'batting': [for (final b in (i.batters.values.toList()..sort((a, b) => a.order.compareTo(b.order)))) b.toJson()],
           'bowling': [for (final b in i.bowlers.values) b.toJson()],
@@ -447,6 +449,8 @@ class CricketEngine {
         return _startInnings(s, _i(d, 'striker'), _i(d, 'non_striker'), _i(d, 'bowler'), overs: d['overs']);
       case 'BALL':
         return _ball(s, d);
+      case 'BONUS':
+        return _bonus(s, d);
       case 'NEW_BATTER':
         return _newBatter(s, _i(d, 'id'), d['position']?.toString() ?? 'STRIKER');
       case 'NEW_BOWLER':
@@ -737,6 +741,51 @@ class CricketEngine {
         }
       }
     }
+    _checkEnd(s, c);
+  }
+
+  /// Bonus runs for the batting team, or an extra ball in this over (the bowler bowls one more; it is not a ball of the
+  /// over). Only the team total changes: no batter, bowler or partnership numbers.
+  static void _bonus(CricketState s, Map<String, dynamic> d) {
+    final c = _live(s);
+    final ball = d['ball'] == true;
+    final runs = d['runs'] is num ? (d['runs'] as num).toInt() : 0;
+    if (ball) {
+      if (s.pending == 'NEW_BATTER') throw const ScoringError('Pick the new batter first.');
+      if (s.pending == 'NEW_BOWLER') throw const ScoringError('Pick the bowler for this over first.');
+      if (runs < 0 || runs > 7) throw const ScoringError('Runs must be between 0 and 7.');
+    } else if (runs < 1 || runs > 50) {
+      throw const ScoringError('Bonus runs must be between 1 and 50.');
+    }
+    c.runs += runs;
+    c.bonus += runs;
+    final over = '${c.legalBalls ~/ 6}.${c.legalBalls % 6 + 1}';
+    if (ball) {
+      final symbol = '${runs}EB';
+      c.thisOver = [...c.thisOver, symbol];
+      final overNo = c.legalBalls ~/ 6 + 1;
+      if (c.overLog.isEmpty || c.overLog.last['over'] != overNo) {
+        c.overLog.add({'over': overNo, 'bowler': c.bowlers[c.bowler]!.name, 'balls': <String>[], 'runs': 0, 'wickets': 0});
+      }
+      final ol = c.overLog.last;
+      (ol['balls'] as List<String>).add(symbol);
+      ol['runs'] = (ol['runs'] as int) + runs;
+      // Odd runs run between the wickets change ends, as on any ball.
+      if (runs.isOdd && c.nonStriker != null) {
+        final t = c.striker;
+        c.striker = c.nonStriker;
+        c.nonStriker = t;
+      }
+    }
+    c.log.add({
+      'innings': c.no,
+      'over': over,
+      if (ball) 'bowler': c.bowlers[c.bowler]!.name,
+      'symbol': ball ? '${runs}EB' : '+$runs',
+      'runs': runs,
+      'text': ball ? 'Extra ball: $runs run${runs == 1 ? '' : 's'} to the team' : '$runs bonus run${runs == 1 ? '' : 's'} to the team',
+      'score': '${c.runs}/${c.wickets}',
+    });
     _checkEnd(s, c);
   }
 

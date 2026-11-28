@@ -120,6 +120,23 @@ class _ActionPanel extends GetView<ScoringController> {
 
   @override
   Widget build(BuildContext context) {
+    final panel = _panel(context);
+    // The pad (with its Undo key) is hidden while the app waits for a bowler, a batter, the next innings or the tie
+    // result, so the last ball of an over or innings can still be taken back from here.
+    if (s.status == 'COMPLETED' || s.status == 'NOT_STARTED' || panel is SizedBox) return panel;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      panel,
+      gapH(6),
+      TextButton.icon(
+        key: const ValueKey('panel-undo'),
+        onPressed: controller.undo,
+        icon: Icon(Icons.undo_rounded, size: SizeConfig.r(16), color: Colors.white.withAlpha(160)),
+        label: Text('Undo last ball', style: tfStyle(13, color: Colors.white.withAlpha(160))),
+      ),
+    ]);
+  }
+
+  Widget _panel(BuildContext context) {
     final c = controller;
     switch (s.status) {
       case 'NOT_STARTED':
@@ -627,6 +644,36 @@ class _ScorePad extends GetView<ScoringController> {
     );
   }
 
+  /// Tournament bonus rules: an extra ball in this over, or bonus runs. Team total only, never a player's stats.
+  void _bonusSheet({required bool ball}) {
+    final c = controller;
+    Get.bottomSheet(
+      Builder(
+        builder: (sheet) => SheetFrame(title: ball ? 'Extra ball' : 'Extra runs', children: [
+          Text(
+              ball
+                  ? 'One more ball in this over. Runs off it go to the team only, not to the batter or the bowler.'
+                  : 'Bonus runs for ${c.teamName(s.current!.batting)}. Team total only, not any player\'s stats.',
+              style: tfStyle(13, color: Colors.white.withAlpha(160))),
+          gapH(12),
+          Wrap(spacing: SizeConfig.w(8), runSpacing: SizeConfig.h(8), children: [
+            for (final r in ball ? const [0, 1, 2, 3, 4, 5, 6] : const [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20])
+              _Chip(
+                key: ValueKey('bonus-${ball ? 'ball' : 'runs'}-$r'),
+                label: ball ? '$r' : '+$r',
+                selected: false,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  c.bonus(r, ball: ball);
+                },
+              ),
+          ]),
+        ]),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
   void _moreSheet() {
     final c = controller;
     final i = s.current!;
@@ -645,6 +692,8 @@ class _ScorePad extends GetView<ScoringController> {
             );
         return SheetFrame(title: 'More', children: [
           row('Swap strike', Icons.swap_vert_rounded, c.swapStrike),
+          row('Add extra ball', Icons.add_circle_outline_rounded, () => _bonusSheet(ball: true)),
+          row('Add extra runs', Icons.exposure_plus_1_rounded, () => _bonusSheet(ball: false)),
           for (final id in [i.striker, i.nonStriker].whereType<int>()) ...[
             row('${s.nameOf(id)} retired hurt', Icons.healing_rounded, () => c.retire(id, out: false)),
             row('${s.nameOf(id)} retired out', Icons.directions_walk_rounded, () => c.retire(id, out: true)),

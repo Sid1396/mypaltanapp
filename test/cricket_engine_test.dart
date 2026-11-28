@@ -196,6 +196,55 @@ void main() {
     expect(s.current!.batters[11]!.fours, 0);
   });
 
+  test('undo takes back the last ball of an over and of an innings', () {
+    final over = [ball(1), ball(1), ball(1), ball(1), ball(1), ball(1)];
+    final o = play([start(11, 12, 21), ...over, ev('UNDO')]);
+    expect(o.pending, isNull);
+    expect(o.current!.overs, '0.5');
+    expect(o.current!.bowler, 21);
+    final i = play([start(11, 12, 21), ...over, ev('NEW_BOWLER', {'id': 22}), ...over]);
+    expect(i.status, 'INNINGS_BREAK');
+    final u = play([start(11, 12, 21), ...over, ev('NEW_BOWLER', {'id': 22}), ...over, ev('UNDO')]);
+    expect(u.status, 'IN_PROGRESS');
+    expect(u.current!.overs, '1.5');
+    expect(u.current!.runs, 11);
+  });
+
+  test('extra ball and bonus runs: team total only, the over gets one more ball', () {
+    final s = play([
+      start(11, 12, 21), ball(1), ball(1), ball(1),
+      ev('BONUS', {'runs': 4, 'ball': true}), // a 7-ball over
+      ball(1), ball(1), ev('BONUS', {'runs': 5}),
+    ]);
+    final i = s.current!;
+    expect(i.runs, 5 + 4 + 5);
+    expect(i.overs, '0.5');
+    expect(s.pending, isNull); // the extra ball was not a ball of the over
+    expect(i.bonus, 9);
+    expect(i.extras, 9);
+    expect(i.bowlers[21]!.runs, 5);
+    expect(i.bowlers[21]!.legalBalls, 5);
+    expect(i.batters[11]!.runs + i.batters[12]!.runs, 5);
+    expect(i.batters[11]!.balls + i.batters[12]!.balls, 5);
+    expect(i.thisOver, ['1', '1', '1', '4EB', '1', '1']);
+    expect(s.toJson()['innings'][0]['extras']['bonus'], 9);
+    final done = play([...[start(11, 12, 21), ball(1), ball(1), ball(1), ball(1), ball(1), ball(1)]]);
+    expect(done.pending, 'NEW_BOWLER');
+    expect(() => play([start(11, 12, 21), ball(1), ball(1), ball(1), ball(1), ball(1), ball(1), ev('BONUS', {'runs': 1, 'ball': true})]),
+        throwsA(isA<ScoringError>()));
+    expect(() => play([start(11, 12, 21), ev('BONUS', {'runs': 0})]), throwsA(isA<ScoringError>()));
+  });
+
+  test('bonus runs can reach the target and win the match', () {
+    final over = [ball(1), ball(1), ball(1), ball(1), ball(1), ball(1)];
+    final s = play([
+      start(11, 12, 21), ...over, ev('NEW_BOWLER', {'id': 22}), ...over, // 12, target 13
+      start(21, 22, 11), ball(6), ball(6), ev('BONUS', {'runs': 1}),
+    ]);
+    expect(s.status, 'COMPLETED');
+    expect(s.winner, 2);
+  });
+
   test('innings ends after the overs, second innings chases and wins by wickets', () {
     final over = [ball(1), ball(1), ball(1), ball(1), ball(1), ball(1)];
     final s = play([

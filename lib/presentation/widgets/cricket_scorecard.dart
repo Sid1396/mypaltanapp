@@ -217,7 +217,7 @@ class Scorecard extends StatelessWidget {
                 gapH(8),
                 Builder(builder: (_) {
                   final e = Map<String, dynamic>.from(i['extras'] as Map? ?? {});
-                  return Text('Extras ${e['total'] ?? 0} (w ${e['wides'] ?? 0}, nb ${e['no_balls'] ?? 0}, b ${e['byes'] ?? 0}, lb ${e['leg_byes'] ?? 0})',
+                  return Text('Extras ${e['total'] ?? 0} (w ${e['wides'] ?? 0}, nb ${e['no_balls'] ?? 0}, b ${e['byes'] ?? 0}, lb ${e['leg_byes'] ?? 0}${(e['bonus'] ?? 0) != 0 ? ', bonus ${e['bonus']}' : ''})',
                       style: tfStyle(12, color: Colors.white.withAlpha(150)));
                 }),
                 if ((i['yet_to_bat'] as List? ?? []).isNotEmpty) ...[

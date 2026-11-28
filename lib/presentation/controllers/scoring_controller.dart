@@ -173,6 +173,7 @@ class ScoringController extends GetxController with LoggerMixin {
   void newBatter(int id, String position) => add('NEW_BATTER', {'id': id, 'position': position});
   void newBowler(int id) => add('NEW_BOWLER', {'id': id});
   void swapStrike() => add('SWAP_STRIKE');
+  void bonus(int runs, {required bool ball}) => add('BONUS', {'runs': runs, if (ball) 'ball': true});
 
   /// A wicket to the batter who was really facing, when the app had the other one on strike: swaps strike first, so the
   /// ball counts for the right batter, and takes the swap back if the wicket is refused.

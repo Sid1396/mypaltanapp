@@ -54,7 +54,7 @@ LOAD_SQL = (
     "(SELECT JSON_ARRAYAGG(JSON_OBJECT('m', ev.match_id, 's', ev.seq, 'type', ev.type, 'data', ev.data)) "
     " FROM match_events ev JOIN tournament_matches xm ON xm.id = ev.match_id JOIN tournaments xt ON xt.id = xm.tournament_id "
     " WHERE xm.status = 'COMPLETED' AND xt.sport = 'CRICKET' AND $2 = 'CRICKET' AND xt.kind = $3 "
-    " AND ev.type IN ('BALL', 'START_INNINGS', 'NEW_BOWLER', 'UNDO')) AS events, "
+    " AND ev.type IN ('START_INNINGS', 'BALL', 'BONUS', 'NEW_BATTER', 'NEW_BOWLER', 'SWAP_STRIKE', 'RETIRE', 'END_INNINGS', 'END_MATCH', 'UNDO')) AS events, "
     "(SELECT JSON_OBJECTAGG(tm.id, tm.user_id) FROM team_members tm JOIN teams te ON te.id = tm.team_id "
     " WHERE tm.user_id IS NOT NULL AND te.sport = $2) AS members, "
     "(SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'name', u.name, 'gender', u.gender, "
