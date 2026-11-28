@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -11,6 +12,8 @@ import 'utils/helpers/size_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Phones, portrait only. The live stream's full-screen view turns sideways while it is open.
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await GetStorage.init();
   Get.put(ThemeController(), permanent: true);
   runApp(const MyApp());

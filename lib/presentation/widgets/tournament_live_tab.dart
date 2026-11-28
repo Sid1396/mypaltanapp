@@ -142,7 +142,7 @@ class _LiveFullScreenState extends State<_LiveFullScreen> {
 
   @override
   void dispose() {
-    SystemChrome.setPreferredOrientations(const []);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
