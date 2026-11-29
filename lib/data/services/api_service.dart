@@ -289,6 +289,12 @@ class ApiService extends GetxService {
       );
 
   /// Career stats and rankings for one sport and kind (TOURNAMENT or QUICK), with filters; brief=1 for the Home card.
+  /// Report content, block / unblock a player, list blocked players, accept the terms (App Store Guideline 1.2).
+  Future<Map<String, dynamic>> moderation(String op, [Map<String, dynamic> body = const {}]) => _send(
+        () => http.post(Uri.parse('$_base/moderation'), headers: _authHeaders, body: jsonEncode({'op': op, ...body})),
+        authed: true,
+      );
+
   Future<Map<String, dynamic>> getPlayerStats(Map<String, String> query) => _send(
         () => http.get(Uri.parse('$_base/players/stats').replace(queryParameters: query), headers: _authHeaders),
         authed: true,

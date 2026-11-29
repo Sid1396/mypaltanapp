@@ -83,6 +83,8 @@ class _OtpPageState extends State<OtpPage> {
         final session = Get.find<SessionService>();
         session.saveLogin(res['token'] as String, _phone);
         session.applyProfileResponse(res);
+        // Logging in means agreeing to the terms shown on the login screen (no offensive content). Best effort.
+        Get.find<ApiService>().moderation('accept_terms').catchError((_) => <String, dynamic>{});
         Get.offAllNamed(res['profileComplete'] == true ? AppRoutes.home : AppRoutes.onboarding);
       } else {
         AppSnackbar.error('Wrong code', res['message']?.toString() ?? 'Incorrect code. Please try again.');

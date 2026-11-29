@@ -1,0 +1,23 @@
+# MyPaltan live push (Server-Sent Events). Runs next to n8n; Traefik routes n8n.sippzy.com/live/* to it.
+# n8n publishes to http://mypaltan-live:8080/publish over the internal network (that path is not routed publicly).
+services:
+  mypaltan-live:
+    build: .
+    container_name: mypaltan-live
+    restart: always
+    mem_limit: 128m
+    cpus: 0.5
+    networks: [n8n_default]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=n8n_default
+      - traefik.http.routers.mypaltan-live.rule=Host(`n8n.sippzy.com`) && PathPrefix(`/live/`)
+      - traefik.http.routers.mypaltan-live.priority=100
+      - traefik.http.routers.mypaltan-live.entrypoints=websecure
+      - traefik.http.routers.mypaltan-live.tls=true
+      - traefik.http.routers.mypaltan-live.tls.certresolver=mytlschallenge
+      - traefik.http.services.mypaltan-live.loadbalancer.server.port=8080
+
+networks:
+  n8n_default:
+    external: true

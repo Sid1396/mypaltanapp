@@ -253,15 +253,16 @@ class _LoginPageState extends State<LoginPage> {
 
                   GestureDetector(
                     key: const ValueKey('login-privacy'),
-                    onTap: () => launchUrl(Uri.parse('https://mypaltan.com/privacy'), mode: LaunchMode.externalApplication).catchError((_) => false),
+                    onTap: () => launchUrl(Uri.parse('https://mypaltan.com/terms'), mode: LaunchMode.externalApplication).catchError((_) => false),
                     child: Text.rich(
                       TextSpan(
                         text: 'By continuing, you agree to our\n',
                         children: [
                           TextSpan(
-                            text: 'Privacy Policy',
+                            text: 'Terms of use and Privacy Policy',
                             style: TextStyle(color: AppColors.primary, decoration: TextDecoration.underline, decorationColor: AppColors.primary),
                           ),
+                          const TextSpan(text: '.\nNo offensive content or abuse is allowed.'),
                         ],
                       ),
                       textAlign: TextAlign.center,

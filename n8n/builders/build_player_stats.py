@@ -42,6 +42,7 @@ return [{ json: { ok: true, phone: auth.phone,
 
 LOAD_SQL = (
     "SELECT viewer.id AS viewer_id, "
+    "(SELECT JSON_ARRAYAGG(b.blocked_user_id) FROM user_blocks b WHERE b.blocker_user_id = viewer.id) AS blocked, "
     "(SELECT JSON_ARRAYAGG(JSON_OBJECT('id', m.id, 'at', DATE_FORMAT(COALESCE(m.ended_at, m.scheduled_at), '%Y-%m-%d'), "
     "  'tid', t.id, 'tcode', t.code, 'tname', t.name, 'tstart', DATE_FORMAT(t.start_date, '%Y-%m-%d'), "
     "  'teams', JSON_OBJECT(CAST(COALESCE(m.home_entry_id, 0) AS CHAR), th.name, CAST(COALESCE(m.away_entry_id, 0) AS CHAR), ta.name), "
@@ -80,6 +81,8 @@ const memberUser = parseJ(t.members) || {};
 const users = new Map((parseJ(t.users) || []).map(u => [Number(u.id), u]));
 const userOf = id => (memberUser[id] == null ? null : Number(memberUser[id]));
 const me = Number(t.viewer_id);
+// Players you blocked are left out of rankings, and their page only says they are blocked.
+const blocked = new Set((parseJ(t.blocked) || []).map(Number));
 
 // Matches counted: period and ball.
 const day = 864e5, now = Date.now();
@@ -150,6 +153,7 @@ const rows = base.map(p => {
 // Player filters: area, age, gender. Area choices come from players with stats.
 const ageOk = a => f.age === 'ALL' || (a != null && (f.age === 'U16' ? a < 16 : f.age === 'U19' ? a < 19 : f.age === '19_35' ? a >= 19 && a <= 35 : a > 35));
 const pass = r => {
+  if (blocked.has(r.user_id)) return false;
   const u = users.get(r.user_id) || {};
   if (f.city && u.city !== f.city && u.district !== f.city) return false;
   if (f.block && u.block !== f.block) return false;
@@ -183,7 +187,10 @@ for (const [k, [keep, sort]] of Object.entries(sorts)) {
 }
 // One player's page (?player=): their row and ranks, and who they are even without matches of this kind.
 let player = null;
-if (f.player) {
+if (f.player && blocked.has(f.player)) {
+  const u = users.get(f.player) || {};
+  player = { user_id: f.player, blocked: true, name: u.name || 'Player', tournaments: [], row: null, ranks: {}, ranked: false };
+} else if (f.player) {
   const u = users.get(f.player);
   const row = rows.find(r => r.user_id === f.player) || null;
   // The tournaments (or quick-match sessions) they played: team, matches and their numbers in each, latest first.

@@ -11,6 +11,7 @@ import '../controllers/tournament_controller.dart';
 import '../widgets/create_tournament_steps.dart' show fmtDate, fmtDateTime, rupees;
 import '../widgets/form_widgets.dart';
 import '../widgets/home_widgets.dart';
+import '../widgets/moderation.dart';
 import '../widgets/tournament_form_widgets.dart';
 import '../widgets/tournament_live_tab.dart';
 import '../widgets/tournament_media_editors.dart' show fileSizeLabel, SmallButtonLarge;
@@ -137,6 +138,19 @@ class _Hero extends StatelessWidget {
         ),
       ),
       actions: [
+        if (!t.isDraft && !t.isOwner)
+          Center(
+            child: GestureDetector(
+              key: const ValueKey('tournament-report'),
+              onTap: () => showReportSheet(targetType: 'TOURNAMENT', code: t.code, label: 'tournament'),
+              child: Container(
+                width: SizeConfig.r(40),
+                height: SizeConfig.r(40),
+                decoration: BoxDecoration(color: Colors.black.withAlpha(170), shape: BoxShape.circle, border: Border.all(color: Colors.white.withAlpha(40))),
+                child: Icon(Icons.flag_outlined, color: Colors.white, size: SizeConfig.r(18)),
+              ),
+            ),
+          ),
         if (!t.isDraft)
           Padding(
             padding: EdgeInsets.only(right: SizeConfig.w(12)),

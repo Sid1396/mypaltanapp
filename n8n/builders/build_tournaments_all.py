@@ -46,6 +46,7 @@ LOAD_SQL = (
     "(SELECT IF(COUNT(*) > 1, CONCAT(COUNT(*), ' divisions'), CASE MIN(v.format) WHEN 'LEAGUE' THEN 'League' WHEN 'KNOCKOUT' THEN 'Knockout' ELSE 'Groups + knockout' END) "
     " FROM tournament_divisions v WHERE v.tournament_id = t.id) AS format_tag "
     "FROM tournaments t WHERE t.visibility = 'PUBLIC' AND COALESCE(t.kind, 'TOURNAMENT') <> 'QUICK' AND t.status <> 'DRAFT' "
+    "AND t.organizer_user_id NOT IN (SELECT b.blocked_user_id FROM user_blocks b JOIN app_users bme ON bme.id = b.blocker_user_id WHERE bme.phone = $3) "
     "AND ($1 = 'ALL' OR t.sport = $1) "
     "AND ($2 = 'ALL' OR ($2 = 'LIVE' AND t.status = 'LIVE') "
     f" OR ($2 = 'OPEN' AND t.status = 'REGISTRATION_OPEN') OR ($2 = 'DONE' AND {STAGE} = 2)) "

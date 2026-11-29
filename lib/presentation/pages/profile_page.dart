@@ -7,6 +7,7 @@ import '../../utils/helpers/size_config.dart';
 import '../bindings/profile_binding.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/onboarding_widgets.dart';
+import '../widgets/moderation.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -124,6 +125,12 @@ class ProfilePage extends StatelessWidget {
                         key: const ValueKey('profile-privacy'),
                         onPressed: controller.openPrivacy,
                         child: Text('Privacy policy', style: TextStyle(fontFamily: 'Gilroy', fontSize: SizeConfig.sp(13), color: Colors.white.withAlpha(150))),
+                      ),
+                      Text('·', style: TextStyle(color: Colors.white.withAlpha(80))),
+                      TextButton(
+                        key: const ValueKey('profile-blocked'),
+                        onPressed: showBlockedPlayersSheet,
+                        child: Text('Blocked players', style: TextStyle(fontFamily: 'Gilroy', fontSize: SizeConfig.sp(13), color: Colors.white.withAlpha(150))),
                       ),
                       Text('·', style: TextStyle(color: Colors.white.withAlpha(80))),
                       Obx(() => TextButton(

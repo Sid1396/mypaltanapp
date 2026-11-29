@@ -7,6 +7,8 @@ import '../../data/services/api_service.dart';
 import '../../data/services/session_service.dart';
 import '../../utils/helpers/size_config.dart';
 import '../controllers/rankings_controller.dart';
+import '../widgets/home_widgets.dart' show SmallButton;
+import '../widgets/moderation.dart';
 import '../widgets/tournament_form_widgets.dart';
 
 /// My stats and the rankings, for tournaments or quick matches (never mixed), with filters.
@@ -517,6 +519,8 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
                   ),
                 ]),
               )
+            else if (p['blocked'] == true)
+              _blocked(p)
             else ...[
               _hero(p),
               Padding(
@@ -549,6 +553,41 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
       ),
     );
   }
+
+  /// Report or block this player (hidden on your own page).
+  Widget _menuButton(Map<String, dynamic> p) {
+    return IconButton(
+      key: const ValueKey('player-menu'),
+      onPressed: () => showPlayerMenu(userId: userId, name: '${p['name'] ?? 'Player'}', blocked: p['blocked'] == true, onChanged: _load),
+      icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+    );
+  }
+
+  /// You blocked this player: nothing of theirs is shown, only a way to unblock.
+  Widget _blocked(Map<String, dynamic> p) => SafeArea(
+        child: Column(children: [
+          Row(children: [IconButton(onPressed: Get.back, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)), const Spacer(), _menuButton(p)]),
+          Padding(
+            padding: EdgeInsets.fromLTRB(SizeConfig.w(24), SizeConfig.h(60), SizeConfig.w(24), 0),
+            child: Column(children: [
+              Icon(Icons.block_rounded, size: SizeConfig.r(48), color: Colors.white.withAlpha(120)),
+              gapH(12),
+              Text('You blocked ${p['name'] ?? 'this player'}', textAlign: TextAlign.center, style: tfStyle(18, weight: FontWeight.w800)),
+              gapH(6),
+              Text("Their profile and the tournaments they organise are hidden from you.",
+                  textAlign: TextAlign.center, style: tfStyle(13, color: Colors.white.withAlpha(150))),
+              gapH(16),
+              SmallButton(
+                key: const ValueKey('player-unblock'),
+                label: 'Unblock',
+                onTap: () async {
+                  if (await setBlocked(userId, '${p['name'] ?? 'Player'}', block: false)) _load();
+                },
+              ),
+            ]),
+          ),
+        ]),
+      );
 
   /// Gradient hero: the jersey number large behind, the photo in a glowing ring, name, area, role, rank and points.
   Widget _hero(Map<String, dynamic> p) {
@@ -590,9 +629,11 @@ class _PlayerStatsPageState extends State<PlayerStatsPage> {
                   style: tfStyle(170, weight: FontWeight.w900, color: Colors.white.withAlpha(22)).copyWith(height: 1, letterSpacing: -8)),
             ),
           Column(children: [
-            Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(onPressed: Get.back, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white))),
+            Row(children: [
+              IconButton(onPressed: Get.back, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+              const Spacer(),
+              _menuButton(p),
+            ]),
             Container(
               padding: EdgeInsets.all(SizeConfig.r(4)),
               decoration: BoxDecoration(

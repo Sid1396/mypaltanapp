@@ -13,6 +13,7 @@ import '../widgets/form_widgets.dart';
 import '../widgets/home_widgets.dart';
 import '../widgets/tournament_form_widgets.dart';
 import '../widgets/tournament_media_editors.dart' show SmallButtonLarge;
+import '../widgets/moderation.dart';
 
 String _roleLabel(String sport, String? code) => code == null ? '' : Sports.labelOf(Sports.byCode(sport)?.roles ?? const [], code);
 
@@ -114,6 +115,10 @@ class _TopBar extends GetView<TeamController> {
           const Spacer(),
           if (team?.canManage == true) ...[btn(Icons.edit_rounded, controller.edit, key: const ValueKey('team-edit')), SizedBox(width: SizeConfig.w(8))],
           if (team?.isMember == true) btn(Icons.ios_share_rounded, controller.shareMore),
+          if (team != null && team!.canManage != true) ...[
+            SizedBox(width: SizeConfig.w(8)),
+            btn(Icons.flag_outlined, () => showReportSheet(targetType: 'TEAM', code: team!.code, label: 'team'), key: const ValueKey('team-report')),
+          ],
         ],
       ),
     );
